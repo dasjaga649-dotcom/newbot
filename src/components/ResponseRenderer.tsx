@@ -1,111 +1,93 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 
-interface Props {
-    response: {
-        answer: string;
-        file_links: string[];
-        recommendations: string[];
-        related_content: { image: string; title: string; url: string }[];
-    };
+interface RelatedItem {
+	image: string;
+	title: string;
+	url: string;
 }
 
-const ContentDisplay: React.FC<Props> = ({ response }) => {
-    const [currentRelatedIndex, setCurrentRelatedIndex] = useState(0);
-    const [typedAnswer, setTypedAnswer] = useState('');
-    const [photoBase64, setPhotoBase64] = useState('');
-    const [relatedImagesBase64, setRelatedImagesBase64] = useState<string[]>([]);
+interface ResponseData {
+	answer: string;
+	file_links: string[];
+	recommendations: string[];
+	related_content: RelatedItem[];
+}
 
-    const handlePrev = () => setCurrentRelatedIndex((prev) => Math.max(0, prev - 1));
-    const handleNext = () => setCurrentRelatedIndex((prev) => Math.min(response.related_content.length - 1, prev + 1));
+interface Props {
+	response: ResponseData;
+	onRecommendationClick?: (question: string) => void;
+}
 
-    // Typewriter effect for answer
-    useEffect(() => {
-        const words = response.answer.split(' ');
-        let i = 0;
-        const interval = setInterval(() => {
-            if (i < words.length) {
-                setTypedAnswer((prev) => (prev ? prev + ' ' + words[i] : words[i]));
-                i++;
-            } else {
-                clearInterval(interval);
-            }
-        }, 50);
-        return () => clearInterval(interval);
-    }, [response.answer]);
+const ResponseRenderer: React.FC<Props> = ({ response, onRecommendationClick }) => {
+	const renderBoldText = (text: string) => {
+		const parts = text.split(/(?:\*\*)(.*?)(?:\*\*)/g);
+		return parts.map((part, index) => (index % 2 === 1 ? <strong key={index}>{part}</strong> : <span key={index}>{part}</span>));
+	};
 
-    // Fetch image as base64
-    const fetchImageAsBase64 = async (url: string) => {
-        try {
-            const proxyUrl = `https://allorigins.win/get?url=${encodeURIComponent(url)}`;
-            const res = await fetch(proxyUrl);
-            const data = await res.json();
-            if (data.status.http_code === 200) {
-                const base64 = data.contents.split(';base64,')[1] || data.contents;
-                return base64;
-            }
-        } catch (error) {
-            console.error('Image fetch error:', error);
-        }
-        return '';
-    };
+	return (
+		<div className="card border-0 shadow-sm">
+			<div className="card-body">
+				<div className="mb-3">
+					<p className="mb-0">{renderBoldText(response.answer)}</p>
+				</div>
 
-    // Load CEO photo
-    useEffect(() => {
-        if (response.file_links[0]) {
-            fetchImageAsBase64(response.file_links[0]).then(setPhotoBase64);
-        }
-    }, [response.file_links]);
+				{response.file_links && response.file_links.length > 0 && (
+					<div className="mb-3">
+						<h6 className="fw-semibold">Files</h6>
+						<ul className="list-unstyled mb-0">
+							{response.file_links.map((link, idx) => (
+								<li key={idx} className="mb-1">
+									<a href={link} target="_blank" rel="noreferrer">{link}</a>
+								</li>
+							))}
+						</ul>
+					</div>
+				)}
 
-    // Load related images
-    useEffect(() => {
-        const loadImages = async () => {
-            const base64Promises = response.related_content.map((item) =>
-                item.image ? fetchImageAsBase64(item.image) : Promise.resolve('')
-            );
-            const base64s = await Promise.all(base64Promises);
-            setRelatedImagesBase64(base64s);
-        };
-        loadImages();
-    }, [response.related_content]);
+				{response.recommendations && response.recommendations.length > 0 && (
+					<div className="mb-3">
+						<h6 className="fw-semibold">You can also ask</h6>
+						<div className="d-flex flex-wrap gap-2">
+							{response.recommendations.map((rec, idx) => (
+								<button
+									key={idx}
+									type="button"
+									className="btn btn-sm btn-outline-secondary rounded-pill"
+									onClick={() => onRecommendationClick && onRecommendationClick(rec)}
+								>
+									{rec}
+								</button>
+							))}
+						</div>
+					</div>
+				)}
 
-    const renderBoldText = (text: string) => {
-        const parts = text.split(/(?:\*\*)(.*?)(?:\*\*)/g);
-        return parts.map((part, index) => {
-            if (index % 2 === 1) {
-                return <strong key={index}>{part}</strong>;
-            }
-            return part;
-        });
-    };
-
-    return (
-        <div className="container mt-4">
-            <div className="row">
-                <div className="col">
-                    <p>{renderBoldText(typedAnswer)}</p>
-                    {photoBase64 && <img src={`data:image/png;base64,${photoBase64}`} alt="CEO Photo" className="img-fluid rounded mb-3" style={{ maxWidth: '200px' }} />}
-                </div>
-            </div>
-            {response.related_content.length > 0 && (
-                <div className="row mt-4">
-                    <div className="col d-flex justify-content-center align-items-center">
-                        <span className="cursor-pointer me-3" onClick={handlePrev}>&lt;</span>
-                        <div className="text-center">
-                            {relatedImagesBase64[currentRelatedIndex] ? (
-                                <div>
-                                    <img src={`data:image/png;base64,${relatedImagesBase64[currentRelatedIndex]}`} alt={response.related_content[currentRelatedIndex].title} className="img-fluid rounded mb-2" style={{ maxWidth: '150px' }} />
-                                    <p>{response.related_content[currentRelatedIndex].title}</p>
-                                </div>
-                            ) : (
-                                <p className="text-muted">No image available</p>
-                            )}
-                        </div>
-                        <span className="cursor-pointer ms-3" onClick={handleNext}>&gt;</span>
-                    </div>
-                </div>
-            )}
-        </div>
-    );
+				{response.related_content && response.related_content.length > 0 && (
+					<div>
+						<h6 className="fw-semibold mb-2">Related content</h6>
+						<div className="row g-3">
+							{response.related_content.map((item, idx) => (
+								<div className="col-12 col-sm-6 col-md-4" key={idx}>
+									<a href={item.url} target="_blank" rel="noreferrer" className="text-decoration-none text-body">
+										<div className="border rounded h-100 overflow-hidden">
+											{item.image ? (
+												<img src={item.image} alt={item.title} className="img-fluid w-100" style={{ objectFit: 'cover', height: '140px' }} />
+											) : (
+												<div className="bg-light d-flex align-items-center justify-content-center" style={{ height: '140px' }}>
+													<span className="text-muted">No image</span>
+												</div>
+											)}
+											<div className="p-2 small fw-medium">{item.title}</div>
+										</div>
+									</a>
+								</div>
+							))}
+						</div>
+					</div>
+				)}
+			</div>
+		</div>
+	);
 };
 
-export default ContentDisplay;
+export default ResponseRenderer;

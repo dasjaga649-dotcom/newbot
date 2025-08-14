@@ -24,13 +24,27 @@ header img:hover {
   font-style: italic;
 }
 
+/* Custom purple styles matching chat bubbles */
+.alert-purple {
+  background: #f3edff;
+  color: #4b2ca7;
+  border: 1px solid #e4d8ff;
+}
+
+.btn-purple {
+  background: #7b5cf1;
+  color: #fff;
+}
+
+.btn-purple:hover {
+  background: #6949e5;
+  color: #fff;
+}
+
+.cursor-pointer { cursor: pointer; }
+
 /* Responsive adjustments */
 @media (max-width: 768px) {
-  header img {
-    height: 40px;
-  }
-
-  .img-fluid {
-    max-width: 120px !important;
-  }
+  header img { height: 40px; }
+  .img-fluid { max-width: 120px !important; }
 }

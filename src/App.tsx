@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import ChatInput from './components/ChatInput';
 import ChatHistory from './components/ChatHistory';
-import ContentDisplay from './components/ResponseRenderer'; // New component for content only
 import 'bootstrap/dist/css/bootstrap.min.css';
 import './App.css';
 
@@ -16,23 +15,42 @@ const App: React.FC = () => {
   const [history, setHistory] = useState<{ question: string; response: ResponseData | null }[]>([]);
   const [showChat, setShowChat] = useState(false);
 
+  const API_URL = (import.meta as any).env?.VITE_API_URL || 'http://localhost:3001/query';
+
   const handleSend = async (question: string) => {
-    setHistory([...history, { question, response: null }]);
+    setHistory((prev) => [...prev, { question, response: null }]);
     try {
-      const response = await fetch('http://localhost:3001/query', {
+      const response = await fetch(API_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ query: question }),
       });
       const data = await response.json();
       setHistory((prev) => {
-        const newHistory = [...prev];
-        newHistory[newHistory.length - 1] = { question, response: data.response };
-        return newHistory;
+        const updated = [...prev];
+        updated[updated.length - 1] = { question, response: data.response };
+        return updated;
       });
     } catch (error) {
       console.error('Error fetching data:', error);
+      setHistory((prev) => {
+        const updated = [...prev];
+        updated[updated.length - 1] = {
+          question,
+          response: {
+            answer: 'Sorry, something went wrong while contacting the server.',
+            file_links: [],
+            recommendations: [],
+            related_content: [],
+          },
+        } as any;
+        return updated;
+      });
     }
+  };
+
+  const handleRecommendationClick = (rec: string) => {
+    handleSend(rec);
   };
 
   return (
@@ -44,11 +62,8 @@ const App: React.FC = () => {
       </header>
       {showChat && (
         <>
-          <ChatHistory history={history} />
+          <ChatHistory history={history} onRecommendationClick={handleRecommendationClick} />
           <ChatInput onSend={handleSend} />
-          {history[history.length - 1]?.response && (
-            <ContentDisplay response={history[history.length - 1].response} />
-          )}
         </>
       )}
     </div>

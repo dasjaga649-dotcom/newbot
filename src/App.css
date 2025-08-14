@@ -1,0 +1,36 @@
+/* Smooth transitions */
+.card,
+.img-fluid,
+.list-group-item {
+  transition: all 0.3s ease;
+}
+
+/* Logo styling */
+header img {
+  transition: transform 0.3s ease;
+}
+
+header img:hover {
+  transform: scale(1.1);
+}
+
+/* Button styling for chat toggle */
+.btn-primary {
+  transition: background-color 0.3s ease;
+}
+
+/* Fallback for no image */
+.text-muted {
+  font-style: italic;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  header img {
+    height: 40px;
+  }
+
+  .img-fluid {
+    max-width: 120px !important;
+  }
+}
